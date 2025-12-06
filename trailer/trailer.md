@@ -15,7 +15,7 @@
 |-|-:|-:|-:|-:|-:|
 | Chassis | | 1200 | 10000 | 160 | - |
 | Extra Entry Points (rear ramp plus side door) | r3.115 | - | - | - | - |
-| Living Amenities (High, 2Persons) | r3.p119 | -24 | - | 180 | - |
+| Living Amenities (High, 2Persons) | r3.119 | -24 | - | 180 | - |
 | People space (2 persons) | r3.120 | -162 | -300 | - | - |
 | SunCell Power | r3.126 | - | - | 5 | - |
 | Vehicle Shop | r3.120 | -52 | -250 | - | 10000 |
@@ -47,7 +47,7 @@ Possible Fix: Increase CF Capacity:
 | Chassis | | 1200 | 10000 | 160 | - |
 | Increased Cargo Space | r3.300 | 300 | - | 1500 | - | 
 | Extra Entry Points (rear ramp plus side door) | r3.115 | - | - | - | - |
-| Living Amenities (High, 2Persons) | r3.p119 | -24 | - | 180 | - |
+| Living Amenities (High, 2Persons) | r3.119 | -24 | - | 180 | - |
 | People space (2 persons) | r3.120 | -162 | -300 | - | - |
 | SunCell Power | r3.126 | - | - | 5 | - |
 | Vehicle Shop | r3.120 | -52 | -250 | - | 10000 |
@@ -68,7 +68,7 @@ Including a facility in a vehicle would impose a lot larger storage requirements
 | Chassis | | 1200 | 10000 | 160 | - |
 | Increased Cargo Space | r3.300 | 400 | - | 2000 | - | 
 | Extra Entry Points (rear ramp plus side door) | r3.115 | - | - | - | - |
-| Living Amenities (High, 2Persons) | r3.p119 | -24 | - | 180 | - |
+| Living Amenities (High, 2Persons) | r3.119 | -24 | - | 180 | - |
 | People space (2 persons) | r3.120 | -162 | -300 | - | - |
 | SunCell Power | r3.126 | - | - | 5 | - |
 | Vehicle Facility | r3.120 | -500 | -1000 | 250 | 200'000 |
