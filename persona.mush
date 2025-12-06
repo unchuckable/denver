@@ -1,0 +1,14 @@
+&CMD.PERSONA me=$+persona *:@eval switch(0,
+                                hasattr(%#,D.PERSONA.%0),
+                                pemit(%#,headerr(Persona System,Persona %0 not found.)),
+                                [setq(0,get(%#/D.PERSONA.%0))]
+                                [force(%#,@name me=[elements(%q0,1,|)])]
+                                [force(%#,@alias me=[elements(%q0,2,|)])]
+                                [set(%#,CURRENT_PERSONAL:[elements(%q0,3,|)])]
+                                [set(%#,DESC:%R%T[get(%#/d.desc.personal.[u(%#/current_personal)])]%R%R%T[get(%#/d.desc.clothing.[u(%#/current_clothing)])]%R%R%T[get(%#/d.desc.mood.[u(%#/current_mood)])]%R%R)]
+                                [set(%#,SHORTDESC:[elements(%q0,4,|)])]
+                                [set(%#,ICPIC:[elements(%q0,5,|)])]
+                                [force(%#,+denvue/scan)]
+                                [pemit(%#,headerr(Persona System,Persona set to [elements(%q0,1,|)].))]
+                                )
+

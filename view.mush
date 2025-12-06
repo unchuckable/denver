@@ -6,7 +6,11 @@
     @pemit %#=switch(0,
         isdbref(setr(1,locate(%#,%0,*))),
             headerr(Views,I can't find anything matching '[ansi(hw,%0)]'.),
-        orbool(is(staff,%#),controls(%#,%q1)),
+        orbool(
+            is(staff,%#),
+            controls(%#,%q1),
+            not(comp(%#,first(game(owner,%q1),^))
+        ),
             permdenied(),
         strlen(%1),
             headerr(Views,You must specify the name of the view to set.),

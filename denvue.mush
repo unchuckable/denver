@@ -1,0 +1,40 @@
+&F.ESCAPE #14717=[edit(edit(edit(edit(stripansi(%0),\\,\\\\),%r,\\n),",\\"),%t,\\t)]
+
+&F.DENVUE.USERINFO #14717={"id":"%0","name":"[u(me/F.ESCAPE,name(%0))]","picture":"[u(me/F.ESCAPE,u(F.DENVUE.ICPIC,%0))]","shortDesc":"[u(me/F.ESCAPE,u(%0/SHORTDESC))]","style":"[u(%#/D.DENVUE.COLORS.%0)]","desc":"[u(me/F.ESCAPE,strtrunc(stripansi(u(%0/DESC)),64))]"}
+
+&CMD.DENVUE_DESC #14717=$+denvue/desc *:@pemit %#=DENVUE:desc:%{"id":"[num(%0)]","desc":"[u(me/F.ESCAPE,strtrunc(stripansi(u(%0/DESC)),64))]"%}
+
+&F.DENVUE.ICPIC #14717=switch(setr(0,u(%0/ICPIC)),,u(%#/DENVUE.ICPICS.[num(%0)]),%q0)
+
+&CMD.DENVUE.SETICPIC #14717=$+denvue/pic *=*:
+            @eval switch(0,
+                    [comp(#-1,setr(0,num(*%0)))],
+                        pemit(%#,Character %0 not found.),
+                    [strlen(%1)],
+                        [set(%#,DENVUE.ICPICS.%q0:)]
+                       [pemit(%#,heading(IC Pics, Picture for [name(%q0)] cleared.))],
+                    [set(%#,DENVUE.ICPICS.%q0:%1)]
+                    [pemit(%#,heading(IC Pics, Picture for [name(%q0)] set to %1))]
+            )
+
+
+&CMD.DENVUE.CLEARICPIC #14717=$+pic/clear *:@eval switch(#-1,[setr(0,num(*%0))],pemit(%#,Character %0 not found.),[set(%#,DENVUE.ICPICS.%q0:)][pemit(%#,heading(IC Pics, Picture for [name(%q0)] cleared.))])
+
+&CMD.DENVUE.LISTPIC #14717=
+
+
+&CMD.DENVUE.LIST #14717=$+denvue/list:
+        @pemit %#=
+            switch(0,
+                [setq(0,setunion(iter(setunion(lattr(%#/DENVUE.ICPICS.*),lattr(%#/D.DENVUE.COLORS.*)),[last(##,.)]),))][words(%q0)],
+                    HEADERR(IC Pics,No IC Pictures setup.),
+                [FORMAT(BANNER,IC Pictures)]
+                [space(3)][ljust(%chName,10)][space(3)]%ch[ljust(Color,5)][space(3)]Picture URL%cn
+                [iter(%q0,
+                    %r[space(3)][ljust(strtrunc(name(##),10),10)][space(3)][ljust(strtrunc(get(%#/D.DENVUE.COLORS.##),5),5)][space(3)][get(%#/DENVUE.ICPICS.##)])]%r
+                [FORMAT(FOOTER)]
+                )
+
+
+
+&CMD.DENVUE.ACTIVATE #14717=$+denvue/activate:&GEN.DENVUE.ACTIVE %#=1;&GEN.PIC.FORMAT %#=
