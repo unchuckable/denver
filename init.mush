@@ -22,7 +22,7 @@
             ,
             [setq(0,trim(%q5))]
             [switch(words(%q0),0,,
-                [orbool(
+                [orbool(    
                     not(strlen(%q0)),
                     andbool(
                         orbool(

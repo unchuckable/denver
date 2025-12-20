@@ -1,0 +1,172 @@
+@@ ========================================================================
+@@ HOTSPOT TOKEN TRACKER
+@@ ========================================================================
+@@ This object tracks hotspot tokens earned by players for active RP.
+@@ Tokens are awarded by Hotspot Marker objects placed in rooms.
+@@
+@@ Installation:
+@@   1. Run hotspot_create.mush to create objects
+@@   2. Update hotspot_defs.txt with actual dbrefs
+@@   3. Process this file:
+@@      python3 unformat.py -f hotspot_defs.txt hotspot_tracker.mush > install_tracker.mush
+@@   4. Upload and execute install_tracker.mush in your MUSH
+@@   5. Initialize: @trigger <tracker_dbref>/F.RESET
+@@
+@@ ========================================================================
+
+@@ ------------------------------------------------------------------------
+@@ Object Configuration
+@@ ------------------------------------------------------------------------
+
+@@ Set object description
+@Desc {{TRACKER}}=
+	This object tracks hotspot tokens earned by players for participating
+	in active roleplay. Tokens are awarded automatically by Hotspot Markers
+	placed in various rooms throughout the game.%r%r
+	[ansi(hg,Weekly Period:)] [convsecs(get(me/D.WEEKLY.START))]%r
+	[ansi(hg,Total Tokens Awarded:)] [get(me/D.TOTAL.AWARDED)]%r
+	[ansi(hg,Active Players:)] [words(lattr(me/TOKENS.*))]
+
+@@ ------------------------------------------------------------------------
+@@ Data Storage Attributes
+@@ ------------------------------------------------------------------------
+
+@@ Weekly tracking
+&D.WEEKLY.START {{TRACKER}}=
+
+&D.TOTAL.AWARDED {{TRACKER}}=0
+
+@@ Active markers list (space-delimited dbrefs)
+&D.MARKERS {{TRACKER}}=
+
+@@ TOKENS.<dbref> attributes are created dynamically as players earn tokens
+
+@@ ------------------------------------------------------------------------
+@@ Core Functions
+@@ ------------------------------------------------------------------------
+
+@@ F.AWARD - Award tokens to a player
+@@ Usage: u(me/F.AWARD,<player_dbref>,<amount>)
+@@ Returns: New token count for player
+&F.AWARD {{TRACKER}}=
+	[switch(0,
+		isdbref(%0),#-1 INVALID PLAYER DBREF,
+		isnum(%1),#-1 INVALID TOKEN AMOUNT,
+		[setq(0,add(default(me/TOKENS.%0,0),%1))]
+		[set(me,TOKENS.%0:%q0)]
+		[set(me,D.TOTAL.AWARDED:[add(get(me/D.TOTAL.AWARDED),%1)])]
+		%q0
+	)]
+
+@@ F.GET - Get token count for a player
+@@ Usage: u(me/F.GET,<player_dbref>)
+@@ Returns: Token count (0 if none)
+&F.GET {{TRACKER}}=
+	[default(me/TOKENS.%0,0)]
+
+@@ F.LIST - Get formatted list of all players with tokens
+@@ Usage: u(me/F.LIST)
+@@ Returns: Formatted list sorted by token count (descending)
+&F.LIST {{TRACKER}}=
+	[setq(0,lattr(me/TOKENS.*))]
+	[switch(words(%q0),0,
+		No players have earned tokens this week.,
+		[setq(1,iter(%q0,
+			[extract(##,2,1,.)]^[get(me/##)]^[name(extract(##,2,1,.))]^##
+		))]
+		[setq(2,revwords(sort(%q1)))]
+		[FORMAT(BANNER,Hotspot Tokens - Week of [convsecs(get(me/D.WEEKLY.START))])]%r
+		[iter(%q2,
+			[rjust(extract(##,2,1,^),3)] tokens - [extract(##,3,1,^)]
+				([extract(##,1,1,^)])%r
+		)]
+		[FORMAT(FOOTER)]
+	)]
+
+@@ F.RESET - Reset all token counts and start new week
+@@ Usage: u(me/F.RESET)
+@@ Returns: Confirmation message with previous week stats
+&F.RESET {{TRACKER}}=
+	[setq(0,get(me/D.TOTAL.AWARDED))]
+	[setq(1,words(lattr(me/TOKENS.*)))]
+	[iter(lattr(me/TOKENS.*),set(me,##:))]
+	[set(me,D.TOTAL.AWARDED:0)]
+	[set(me,D.WEEKLY.START:[secs()])]
+	All hotspot tokens have been reset.%r
+	New weekly period started: [convsecs(get(me/D.WEEKLY.START))]%r
+	Previous week: %q0 tokens awarded to %q1 [switch(abs(%q1),1,player,players)].
+
+@@ F.EXPORT - Export token data for external processing
+@@ Usage: u(me/F.EXPORT)
+@@ Returns: Pipe-delimited data: dbref|name|tokens
+&F.EXPORT {{TRACKER}}=
+	[setq(0,lattr(me/TOKENS.*))]
+	[switch(words(%q0),0,,
+		[iter(%q0,
+			[setq(1,extract(##,2,1,.))]
+			%q1|[name(%q1)]|[get(me/##)]%r
+		)]
+	)]
+
+@@ F.ADD.MARKER - Add a marker to the tracking list
+@@ Usage: u(me/F.ADD.MARKER,<marker_dbref>)
+@@ Returns: Marker dbref on success, error message on failure
+&F.ADD.MARKER {{TRACKER}}=
+	[switch(0,
+		isdbref(%0), #-1 INVALID MARKER DBREF,
+		[set(me,D.MARKERS:[setunion(get(me/D.MARKERS),%0)])]
+		%0
+	)]
+
+@@ F.REMOVE.MARKER - Remove a marker from the tracking list
+@@ Usage: u(me/F.REMOVE.MARKER,<marker_dbref>)
+@@ Returns: 1 on success
+&F.REMOVE.MARKER {{TRACKER}}=
+	[set(me,D.MARKERS:[setdiff(get(me/D.MARKERS),%0)])]
+	1
+
+@@ F.LIST.MARKERS - Get formatted list of all markers
+@@ Usage: u(me/F.LIST.MARKERS)
+@@ Returns: Formatted list of markers with status
+&F.LIST.MARKERS {{TRACKER}}=
+	[setq(0,get(me/D.MARKERS))]
+	[switch(words(%q0),0,
+		No active hotspot markers.,
+		[FORMAT(BANNER,Active Hotspot Markers)]%r
+		[iter(%q0,
+			%t[format(objname,##)] - [name(loc(##))]%r
+			%t%tActive Players: [words(get(##/D.ACTIVE.PLAYERS))] 
+			| Last Tick: [switch(strlen(get(##/D.LAST.CHECK)),0,Never,
+				[div(sub(secs(),get(##/D.LAST.CHECK)),60)] min ago
+			)]%r
+		)]%r
+		[FORMAT(FOOTER)]
+	)]
+
+@@ F.HELP - Display help information
+&F.HELP {{TRACKER}}=
+	[FORMAT(BANNER,HOTSPOT TOKEN TRACKER)]%r%r
+	This object tracks tokens earned by players for active roleplay in%r
+	rooms with Hotspot Markers.%r%r
+	[ansi(hg,FUNCTIONS:)]%r
+	  F.AWARD <dbref>,<amount> - Award tokens to a player%r
+	  F.GET <dbref>            - Get token count for player%r
+	  F.LIST                   - List all players with tokens%r
+	  F.RESET                  - Reset all tokens (new week)%r
+	  F.EXPORT                 - Export data for processing%r
+	  F.HELP                   - Display this help%r%r
+	[ansi(hg,CURRENT STATUS:)]%r
+	  Week Started: [convsecs(get(me/D.WEEKLY.START))]%r
+	  Total Awarded: [get(me/D.TOTAL.AWARDED)] tokens%r
+	  Active Players: [words(lattr(me/TOKENS.*))]%r%r
+	[FORMAT(FOOTER)]
+
+@@ ------------------------------------------------------------------------
+@@ Installation Complete
+@@ ------------------------------------------------------------------------
+
+@@ Final setup - set the weekly start time
+@trigger {{TRACKER}}/F.RESET
+
+@pemit %#=[ansi(hg,Hotspot Token Tracker configured successfully!)]
+@pemit %#=Run: @trigger {{TRACKER}}/F.HELP

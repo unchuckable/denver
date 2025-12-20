@@ -1,0 +1,194 @@
+@@ ========================================================================
+@@ HOTSPOT COMMANDS
+@@ ========================================================================
+@@ This object provides player and admin commands for the hotspot system.
+@@
+@@ Installation:
+@@   1. Run hotspot_create.mush to create objects
+@@   2. Update hotspot_defs.txt with actual dbrefs
+@@   3. Process this file:
+@@      python3 unformat.py -f hotspot_defs.txt hotspot_commands.mush > install_commands.mush
+@@   4. Upload and execute install_commands.mush in your MUSH
+@@   5. Test: +hotspot
+@@
+@@ ========================================================================
+
+@@ ------------------------------------------------------------------------
+@@ Object Configuration
+@@ ------------------------------------------------------------------------
+
+@@ Set object description
+@Desc {{COMMANDS}}=
+	This object provides commands for the Hotspot Token system.%r%r
+	Player Commands: +hotspot, +tokens%r
+	Admin Commands: +hotspot/list, +hotspot/reset, +hotspot/create, etc.%r%r
+	Type '+hotspot' for more information.
+
+@@ ------------------------------------------------------------------------
+@@ Configuration
+@@ ------------------------------------------------------------------------
+
+@@ Reference to marker parent
+&D.MARKER.PARENT {{COMMANDS}}={{MARKER_PARENT}}
+
+@@ Confirmation tracking for reset command
+&D.RESET.CONFIRM {{COMMANDS}}=
+
+@@ ------------------------------------------------------------------------
+@@ Helpers (Side Effects)
+@@ ------------------------------------------------------------------------
+
+@@ F.HELPER.CREATEMARKER - Set up a new marker
+@@ %0=Marker, %1=Parent, %2=Room
+&F.HELPER.CREATEMARKER {{COMMANDS}}=
+	@parent %0=%1;
+	@set %0=DARK;
+	@set %0=Listen:*;
+	@set %0=Startup:@trigger me/T.INIT;
+	@tel %0=%2;
+	@trigger {{TRACKER}}/F.ADD.MARKER=%0;
+	@trigger %0/T.INIT
+
+@@ F.HELPER.DESTROYMARKER - Cleanly remove a marker
+@@ %0=Marker
+&F.HELPER.DESTROYMARKER {{COMMANDS}}=
+	@trigger {{TRACKER}}/F.REMOVE.MARKER=%0;
+	@destroy/instant %0
+
+@@ ------------------------------------------------------------------------
+@@ Player Commands
+@@ ------------------------------------------------------------------------
+
+@@ +hotspot - Display own token count
+&CMD.HOTSPOT {{COMMANDS}}=$+hotspot:
+	@pemit %#=
+		[setq(1,u({{TRACKER}}/F.GET,%#))]
+		[FORMAT(BANNER,Your Hotspot Tokens)]%r
+		%tYou have earned [ansi(hg,%q1)] 
+			[switch(abs(%q1),1,token,tokens)] this week.%r
+		%tWeekly period started: 
+			[convsecs(get({{TRACKER}}/D.WEEKLY.START))]%r%r
+		[FORMAT(FOOTER)]
+
+@@ ------------------------------------------------------------------------
+@@ Admin Commands - List and View
+@@ ------------------------------------------------------------------------
+
+@@ +hotspot/list - Display all player tokens
+&CMD.HOTSPOT.LIST {{COMMANDS}}=$+hotspot/list:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[u({{TRACKER}}/F.LIST)]
+	)]
+
+@@ ------------------------------------------------------------------------
+@@ Admin Commands - Token Management
+@@ ------------------------------------------------------------------------
+
+@@ +hotspot/award <player>=<amount> - Award tokens to a player
+&CMD.HOTSPOT.AWARD {{COMMANDS}}=$+hotspot/award *=*:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[isdbref(setr(0,pmatch(%0)))], headerr(Hotspot,Player '[%0]' not found.),
+		[isnum(%1)], headerr(Hotspot,Invalid token amount '[%1]'.),
+		[setq(1,u({{TRACKER}}/F.AWARD,%q0,%1))]
+		[isnum(%q1)], headerr(Hotspot,Failed to award tokens: %q1),
+		[heading(Hotspot,[ifelse(gte(%1,0),Awarded,Deducted)]
+			[abs(%1)] [switch(abs(%1),1,token,tokens)]
+			[ifelse(gte(%1,0),to,from)]
+			[name(%q0)])]%r
+		New total: [ansi(hg,%q1)]
+			[switch(abs(%q1),1,token,tokens)].
+		[pemit(%q0,heading(Hotspot,A staff member has
+			[ifelse(gte(%1,0),awarded,deducted)]
+			[abs(%1)] hotspot [switch(abs(%1),1,token,tokens)]
+			[ifelse(gte(%1,0),to,from)] your account.%r
+			Your new total: %q1
+			[switch(abs(%q1),1,token,tokens)].
+		))]
+	)]
+
+@@ +hotspot/reset - Reset all tokens (requires confirmation)
+&CMD.HOTSPOT.RESET {{COMMANDS}}=$+hotspot/reset *:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[strmatch(%0,confirm)],
+			[ansi(hy,WARNING:) This will reset all hotspot tokens!%r
+			This action cannot be undone.%r%r
+			Type '[ansi(hw,+hotspot/reset confirm)]' to proceed.
+			[set(me,D.RESET.CONFIRM:%#:[secs()])]
+		],
+		[heading(Hotspot,[u({{TRACKER}}/F.RESET)])]
+		[set(me,D.RESET.CONFIRM:)]
+	)]
+
+@@ ------------------------------------------------------------------------
+@@ Admin Commands - Marker Management
+@@ ------------------------------------------------------------------------
+
+@@ +hotspot/createmarker <room> - Create a marker in specified room
+&CMD.HOTSPOT.CREATEMARKER {{COMMANDS}}=$+hotspot/createmarker *:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[isdbref(setr(0,%0))], headerr(Hotspot,Invalid room dbref '%0'.),
+		[hastype(%q0,ROOM)], headerr(Hotspot,'%0' is not a room.),
+		[isdbref(setr(1,get(me/D.MARKER.PARENT)))], headerr(Hotspot,Marker Parent not configured.),
+		[setq(2,create(Hotspot Marker,10))]
+		[trigger(me/F.HELPER.CREATEMARKER,%q2,%q1,%q0)]
+		[heading(Hotspot,Created marker [format(objname,%q2)] in [name(%q0)])]%r
+		Marker is active (Parent: [name(%q1)]) and will begin checking in 10-30 minutes.
+	)]
+
+@@ +hotspot/destroymarker <marker> - Destroy a marker
+&CMD.HOTSPOT.DESTROYMARKER {{COMMANDS}}=$+hotspot/destroymarker *:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[isdbref(%0)], headerr(Hotspot,Marker '[%0]' not found.),
+		[eq(parent(%0),{{MARKER_PARENT}})], headerr(Hotspot,That is not a hotspot marker.),
+		[heading(Hotspot,Destroying [format(objname,%0)] from [name(loc(%0))])]
+		[trigger(me/F.HELPER.DESTROYMARKER,%0)]
+	)]
+
+@@ +hotspot/listmarkers - List all markers
+&CMD.HOTSPOT.LISTMARKERS {{COMMANDS}}=$+hotspot/listmarkers:
+	@pemit %#=[switch(0,
+		[IS(STAFF,%#)], headerr(Hotspot,Permission denied.),
+		[u({{TRACKER}}/F.LIST.MARKERS)]
+	)]
+
+@@ ------------------------------------------------------------------------
+@@ Admin Help
+@@ ------------------------------------------------------------------------
+
+@@ +hotspot/help - Display admin help
+&CMD.HOTSPOT.HELP {{COMMANDS}}=$+hotspot/help:
+	@pemit %#=[ifelse(not(IS(STAFF,%#)),
+		[FORMAT(BANNER,HOTSPOT TOKEN SYSTEM)]%r
+		Hotspot tokens are awarded for active roleplay in designated%r
+		rooms. Tokens are given automatically every 10-30 minutes to%r
+		players who are actively posing or speaking.%r%r
+		[ansi(hg,COMMANDS:)]%r
+		  +hotspot      - Check your token count%r
+		  +tokens       - Alias for +hotspot%r%r
+		[FORMAT(FOOTER)],
+		[FORMAT(BANNER,HOTSPOT TOKEN SYSTEM - ADMIN COMMANDS)]%r%r
+		[ansi(hg,VIEWING:)]%r
+		  +hotspot/list        - List all player tokens%r
+		  +hotspot/listmarkers - Show all markers and status%r%r
+		[ansi(hg,TOKEN MANAGEMENT:)]%r
+		  +hotspot/award <player>=<amount> - Award/deduct tokens%r
+		  +hotspot/reset confirm           - Reset all tokens%r%r
+		[ansi(hg,MARKER MANAGEMENT:)]%r
+		  +hotspot/createmarker <room_dbref> - Create marker in room%r
+		  +hotspot/destroymarker <marker>    - Destroy a marker%r%r
+		[FORMAT(FOOTER)]
+	)]
+
+
+@@ ------------------------------------------------------------------------
+@@ Installation Complete
+@@ ------------------------------------------------------------------------
+
+@pemit %#=[ansi(hg,Hotspot Commands configured successfully!)]
+@pemit %#=Tracker and marker parent references have been set automatically.
+@pemit %#=Test with: +hotspot

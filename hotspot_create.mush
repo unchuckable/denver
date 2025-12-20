@@ -1,0 +1,16 @@
+@@ ========================================================================
+@@ HOTSPOT SYSTEM - OBJECT CREATION
+@@ ========================================================================
+@@ Run this file first to create all necessary objects.
+@@ After running, note the dbrefs and update hotspot_defs.txt
+@@
+@@ ========================================================================
+
+@pemit %#=@@ @TRACKER=[create(Hotspot Token Tracker, 10)]
+@pemit %#=@@ @COMMANDS=[create(Hotspot Commands, 10)]
+@pemit %#=@@ @MARKER_PARENT=[create(Hotspot Marker Parent, 10)]
+
+think ================================================
+think Hotspot objects created!
+think Copy the @@ lines above into hotspot_defs.txt
+think ================================================

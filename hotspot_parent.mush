@@ -1,0 +1,82 @@
+@@ ========================================================================
+@@ HOTSPOT MARKER PARENT
+@@ ========================================================================
+@@ This object serves as the parent for all Hotspot Markers.
+@@ It contains the logic for monitoring activity and awarding tokens.
+@@
+@@ Installation:
+@@   1. Run hotspot_create.mush
+@@   2. Update hotspot_defs.txt
+@@   3. Process this file:
+@@      python3 unformat.py -f hotspot_defs.txt hotspot_parent.mush > install_parent.mush
+@@   4. Upload and execute install_parent.mush
+@@
+@@ ========================================================================
+
+@@ ------------------------------------------------------------------------
+@@ Object Configuration
+@@ ------------------------------------------------------------------------
+
+@Desc {{MARKER_PARENT}}=A small sensor monitoring active roleplay.
+@set {{MARKER_PARENT}}=INHERIT SAFE
+
+@@ ------------------------------------------------------------------------
+@@ Default Attributes (Inheritable)
+@@ ------------------------------------------------------------------------
+
+&D.INTERVAL.MIN {{MARKER_PARENT}}=600
+&D.INTERVAL.MAX {{MARKER_PARENT}}=1800
+&D.MIN.LENGTH {{MARKER_PARENT}}=30
+
+@@ ------------------------------------------------------------------------
+@@ Activity Monitoring Logic
+@@ ------------------------------------------------------------------------
+
+@@ Listener configuration
+@@ Note: Child objects must have @Listen set to * to activate this.
+@@ We pass the full heard string (%0) to T.ACTIVITY for processing.
+@Ahear {{MARKER_PARENT}}=@trigger me/T.ACTIVITY=%#,%0
+
+@@ T.ACTIVITY - Process a heard message
+@@ %0 = Speaker DBREF
+@@ %1 = Message content
+&T.ACTIVITY {{MARKER_PARENT}}=
+	@eval [switch(0,
+		[hastype(%0,PLAYER)], ,
+		[gt(strlen(%1),get(me/D.MIN.LENGTH))], ,
+		[not(match(get(me/D.ACTIVE.PLAYERS),%0))], ,
+		[set(me,D.ACTIVE.PLAYERS:[setunion(get(me/D.ACTIVE.PLAYERS),%0)])]
+	)]
+
+@@ ------------------------------------------------------------------------
+@@ Timer & Award Logic
+@@ ------------------------------------------------------------------------
+
+@@ T.INIT - Initialize the marker (start loops)
+&T.INIT {{MARKER_PARENT}}=
+	@eval [
+		set(me,D.ACTIVE.PLAYERS:),
+		set(me,D.LAST.CHECK:[secs()]),
+		trigger(me/F.SCHEDULE.NEXT)
+	]
+
+@@ T.CHECK - Award tokens and reset
+&T.CHECK {{MARKER_PARENT}}=
+	@eval [
+		setq(0,setinter(setinter(get(me/D.ACTIVE.PLAYERS),lcon(loc(me))),lwho())),
+		ifelse(strlen(%q0),
+			iter(%q0,
+				[setq(1,u({{TRACKER}}/F.AWARD,##,1))]
+				[ifelse(isnum(%q1),
+					pemit(##,heading(Hotspot,You earned a hotspot token! (Total: %q1))),
+				)]
+			),
+		),
+		set(me,D.ACTIVE.PLAYERS:),
+		set(me,D.LAST.CHECK:[secs()]),
+		trigger(me/F.SCHEDULE.NEXT)
+	]
+
+@@ F.SCHEDULE.NEXT - Schedule the next check
+&F.SCHEDULE.NEXT {{MARKER_PARENT}}=
+	@eval [wait([add(get(me/D.INTERVAL.MIN),rand(add(1,sub(get(me/D.INTERVAL.MAX),get(me/D.INTERVAL.MIN)))))], @trigger me/T.CHECK)]
